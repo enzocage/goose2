@@ -1,0 +1,568 @@
+<!--
+  🟧 GOOSE — 3D Puzzle-Platformer & Level Editor
+  Generative audio, 3D grid heights, climbing, falling, mini-cube, moving platforms, and Minecraft-style 3D Level Editor.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GOOSE — 3D & Level Editor</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="canvas-container"></div>
+
+<div id="hud">
+  <div id="top-bar">
+    <div id="level-info">
+      <span id="world-name">WORLD 1</span>
+      <span id="level-name">Level</span>
+      <span id="level-number">1</span>
+    </div>
+    <div style="display:flex; gap:12px; pointer-events:auto; align-items:center;">
+      <div id="score-box">
+        <div id="lives-display"></div>
+        <div style="display:flex; gap:20px; justify-content:flex-end; align-items:flex-start;">
+          <div id="plutonium-display" style="display:none; flex-direction:column; align-items:flex-end;">
+            <div id="plutonium-count" style="font-size:30px; font-weight:200; color:#d946ef; letter-spacing:-0.02em;">0/0</div>
+            <div id="plutonium-label" style="font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--text); opacity:0.5;">Plutonium</div>
+          </div>
+          <div id="prism-display">
+            <div id="prism-count">0</div>
+            <div id="prism-label">Prisms</div>
+          </div>
+        </div>
+        <div id="combo-display">
+          <div id="combo-count">x1</div>
+          <div id="combo-label">Combo</div>
+        </div>
+        <div id="stats-row">
+          <span id="move-counter">0 moves</span>
+          <span id="build-counter">10 blocks</span>
+          <span id="timer-display">0:00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="hud-bottom-left">
+    <button id="btn-play-load" class="hud-btn">Load Level</button>
+    <button id="btn-editor-toggle" class="hud-btn">EDITOR</button>
+    <a class="hud-btn studio-link" href="studio.html">Level Studio</a>
+  </div>
+  <div id="bottom-bar"><div id="message"></div></div>
+</div>
+
+<!-- Mini Cube powerup HUD -->
+<div id="mini-hud-bar"><div id="mini-hud-fill"></div></div>
+
+<!-- Plutonium countdown HUD -->
+<div id="plutonium-hud-bar">
+  <div id="plutonium-hud-fill"></div>
+  <div id="plutonium-hud-text">PLUTONIUM: 30.0s</div>
+</div>
+
+<!-- Editor UI Overlay -->
+<div id="editor-ui" style="display: none;">
+  <!-- Left Panel: Toolbox -->
+  <div id="editor-toolbox">
+    <div class="panel-header">TOOLBOX</div>
+    <div class="tool-section-title">Blocks</div>
+    <div class="tool-grid">
+      <button class="tool-btn active" data-tool="normal" title="Normal Block">
+        <span class="tool-icon" style="background:#2a2a38; border:1px solid #555577;"></span>
+        Normal
+      </button>
+      <button class="tool-btn" data-tool="fragile" title="Fragile Block">
+        <span class="tool-icon" style="background:#442222; border:1px solid #883333;"></span>
+        Fragile
+      </button>
+      <button class="tool-btn" data-tool="ice" title="Ice Block">
+        <span class="tool-icon" style="background:#335566; border:1px solid #6699aa;"></span>
+        Ice
+      </button>
+      <button class="tool-btn" data-tool="switch" title="Switch Block">
+        <span class="tool-icon" style="background:#333344; border:1px solid #6677cc;"></span>
+        Switch
+      </button>
+      <button class="tool-btn" data-tool="bridge" title="Bridge Platform">
+        <span class="tool-icon" style="background:#334455; border:1px solid #335577;"></span>
+        Bridge
+      </button>
+      <button class="tool-btn" data-tool="teleporter" title="Teleporter Portal">
+        <span class="tool-icon" style="background:#2a2244; border:1px solid #8855dd;"></span>
+        Portal
+      </button>
+      <button class="tool-btn" data-tool="moving" title="Moving Platform">
+        <span class="tool-icon" style="background:#445544; border:1px solid #44aa55;"></span>
+        Moving
+      </button>
+      <button class="tool-btn" data-tool="pushable" title="Pushable Crate">
+        <span class="tool-icon" style="background:#8b5a2b; border:1px solid #ffaa44;"></span>
+        Crate
+      </button>
+      <button class="tool-btn" data-tool="pressureplate" title="Momentary Pressure Plate">
+        <span class="tool-icon" style="background:#2244aa; border:1px solid #3366ff;"></span>
+        Plate
+      </button>
+      <button class="tool-btn" data-tool="danger" title="Spikes/Laser Hazard">
+        <span class="tool-icon" style="background:#221111; border:1px solid #ff3355;"></span>
+        Hazard
+      </button>
+      <button class="tool-btn" data-tool="shaker" title="Collapsing Shaker Block">
+        <span class="tool-icon" style="background:#554444; border:1px solid #887777;"></span>
+        Shaker
+      </button>
+      <button class="tool-btn" data-tool="booster" title="Booster Speed Pad">
+        <span class="tool-icon" style="background:#223322; border:1px solid #ffcc00;"></span>
+        Booster
+      </button>
+      <button class="tool-btn" data-tool="container" title="Plutonium Container (Pulsating Cube, Same Color Scheme)">
+        <span class="tool-icon container-btn" style="background:#a21caf; box-shadow: 0 0 8px #a21caf; border:1px solid #d946ef; border-radius:4px;"></span>
+        Container
+      </button>
+    </div>
+    
+    <div class="tool-section-title">Items</div>
+    <div class="tool-grid">
+      <button class="tool-btn" data-tool="start" title="Spawn Position">
+        <span class="tool-icon" style="background:#ff6600; border-radius:50%;"></span>
+        Start
+      </button>
+      <button class="tool-btn" data-tool="exit" title="Goal Portal">
+        <span class="tool-icon" style="background:#00ffaa; border-radius:50%;"></span>
+        Exit
+      </button>
+      <button class="tool-btn" data-tool="prism" title="Prism Collectible">
+        <span class="tool-icon" style="background:#ffdd44; clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);"></span>
+        Prism
+      </button>
+      <button class="tool-btn" data-tool="miniprism" title="Mini-Prism Powerup">
+        <span class="tool-icon" style="background:#00ccff; clip-path:polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); scale:0.7;"></span>
+        Mini-P
+      </button>
+      <button class="tool-btn" data-tool="plutonium" title="Purple Plutonium (Pulsating Cube, Starts countdown timer)">
+        <span class="tool-icon plutonium-btn" style="background:#a21caf; box-shadow: 0 0 8px #a21caf; border:1px solid #d946ef; border-radius:4px;"></span>
+        Plutonium
+      </button>
+      <button class="tool-btn" data-tool="enemy" title="Rainbow Enemy — chases the player (place several)">
+        <span class="tool-icon" style="background:linear-gradient(135deg,#ff0066,#ffcc00,#00ccff);"></span>
+        Enemy
+      </button>
+    </div>
+    
+    <div class="tool-section-title">Utilities</div>
+    <div class="tool-grid">
+      <button class="tool-btn" data-tool="linker" title="Link switches to bridges/platforms, or link teleporters">
+        <span class="tool-icon-txt">🔗</span>
+        Linker
+      </button>
+      <button class="tool-btn" data-tool="eraser" title="Erase blocks or items">
+        <span class="tool-icon-txt">❌</span>
+        Erase
+      </button>
+    </div>
+  </div>
+  
+  <!-- Top Bar: Level actions -->
+  <div id="editor-top-bar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button id="btn-studio" class="editor-btn studio-link" title="Open this puzzle in Level Studio">Level Studio</button>
+      <input type="text" id="level-name-input" value="My Custom Level" class="editor-input">
+      <select id="world-select" class="editor-select">
+        <option value="0">Theme: Foundations</option>
+        <option value="1">Theme: Fractures</option>
+        <option value="2">Theme: Mechanisms</option>
+        <option value="3">Theme: Conduits</option>
+        <option value="4">Theme: Mastery</option>
+      </select>
+      <span style="color:#aaa; font-size:12px; margin-left:8px;">Blocks:</span>
+      <input type="number" id="level-build-limit-input" value="10" min="0" max="99" class="editor-input" style="width:50px;" title="Maximum blocks the player can place in this level">
+    </div>
+    
+    <div class="editor-actions">
+      <button id="btn-demo-level" class="editor-btn success" title="Load the demo level that showcases every gameplay element">Demo</button>
+
+      <!-- AI level generators: pick one, then press Generate -->
+      <span class="editor-ai-group" title="Pick a level generator, then press Generate">
+        <select id="ai-generator-select" class="editor-select" title="Choose which AI level generator to run">
+          <option value="aigen">AI Gen · Labyrinth</option>
+          <option value="aipro">AI Pro · Difficulty</option>
+          <option value="aipro2">AI Pro2 · Criteria</option>
+          <option value="aipro3" selected>AI Pro3 · Quantified</option>
+        </select>
+        <select id="architect-difficulty" class="editor-select" style="display:none;" title="Target difficulty for the AI Pro generator (1 = very easy, 10 = extreme)">
+          <option value="1">Diff: 1 · very easy</option>
+          <option value="2">Diff: 2</option>
+          <option value="3">Diff: 3 · easy</option>
+          <option value="4">Diff: 4</option>
+          <option value="5" selected>Diff: 5 · medium</option>
+          <option value="6">Diff: 6</option>
+          <option value="7">Diff: 7 · hard</option>
+          <option value="8">Diff: 8</option>
+          <option value="9">Diff: 9</option>
+          <option value="10">Diff: 10 · extreme</option>
+        </select>
+        <button id="btn-ai-run" class="editor-btn success" title="Run the selected level generator">⚙ Generate</button>
+      </span>
+
+      <!-- Hidden generator triggers — driven by the dropdown + Generate above -->
+      <button id="btn-ai-generate" class="editor-btn success" hidden>AI Gen</button>
+      <button id="btn-ai-architect" class="editor-btn success" hidden>AI Pro</button>
+      <button id="btn-ai-architect2" class="editor-btn success" hidden>AI Pro2</button>
+      <button id="btn-ai-architect3" class="editor-btn success" hidden>AI Pro3</button>
+
+      <button id="btn-toggle-slice" class="editor-btn danger" title="Toggle layer slicing (hides blocks above current height)">Slice: OFF</button>
+      <button id="btn-undo" class="editor-btn" title="Undo last edit (Ctrl+Z or U) — up to 250 steps" disabled>↶ Undo</button>
+      <button id="btn-clear-grid" class="editor-btn danger">Clear</button>
+      <button id="btn-save-local" class="editor-btn">Save</button>
+      <button id="btn-load-local" class="editor-btn">Load</button>
+      <button id="btn-export-level" class="editor-btn">Export</button>
+      <button id="btn-import-level" class="editor-btn">Import</button>
+    </div>
+  </div>
+  
+  <!-- Bottom Bar: Controls & Height -->
+  <div id="editor-bottom-bar">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span>EDITING HEIGHT (Y):</span>
+      <button id="btn-height-down" class="height-btn">▼</button>
+      <span id="height-display" style="font-size:16px; font-weight:bold; color:var(--accent2); width:20px; text-align:center;">0</span>
+      <button id="btn-height-up" class="height-btn">▲</button>
+      <span style="opacity:0.5; font-size:11px; margin-left:10px;">(Scroll to change)</span>
+    </div>
+    
+    <div style="display:flex; gap:10px;">
+      <button id="btn-playtest" class="editor-btn success">PLAYTEST</button>
+      <button id="btn-editor-exit" class="editor-btn">EXIT</button>
+    </div>
+  </div>
+
+  <!-- Vertical Height Ruler -->
+  <div id="editor-height-ruler">
+    <button class="height-btn" id="ruler-up">▲</button>
+    <div class="ruler-title">HEIGHT LAYER</div>
+    <div id="ruler-levels-list" class="ruler-levels"></div>
+    <button class="height-btn" id="ruler-down">▼</button>
+  </div>
+
+  <!-- Cursor Tooltip -->
+  <div id="editor-tooltip">Normal Block <span class="tooltip-coord">(0, 0, 0)</span></div>
+
+  <!-- Screen-edge glow while grouping is active -->
+  <div id="grouping-vignette"></div>
+
+  <!-- Grouping indicator: shown while O is held (compound-object grouping) -->
+  <div id="grouping-indicator">
+    <span class="group-dot"></span>
+    <span class="group-label">GROUPING OBJECT</span>
+    <span id="group-count" class="group-count">0 blocks</span>
+    <span class="group-hint">— place blocks · release <b>O</b> to finish</span>
+  </div>
+
+  <!-- Floating Instructions Guide -->
+  <div id="editor-instructions">
+    <div class="panel-header" style="border:none; margin:0; padding:0;">Controls Guide</div>
+    <div class="instruction-row"><span>Left Click</span><span>Place / Paint</span></div>
+    <div class="instruction-row"><span>Right Click</span><span>Erase (Tap)</span></div>
+    <div class="instruction-row"><span>Right Drag</span><span>Rotate View</span></div>
+    <div class="instruction-row"><span>WASD / Q E</span><span>Pan / Rotate</span></div>
+    <div class="instruction-row"><span>R / F</span><span>Height Up / Down</span></div>
+    <div class="instruction-row"><span>Shift+Wheel</span><span>Height · Wheel: Zoom</span></div>
+    <div class="instruction-row"><span>1-0, X, L</span><span>Tool Hotkeys</span></div>
+    <div class="instruction-row"><span>Linker</span><span>Source ➜ Target (ESC)</span></div>
+    <div class="instruction-row"><span>Moving</span><span>Place, then Link dest.</span></div>
+    <div class="instruction-row"><span>Hold O</span><span>Group blocks as object</span></div>
+  </div>
+
+</div>
+
+<!-- Right Panel: Load Library list (Shared) -->
+<div id="editor-library-panel" style="display:none; z-index: 250;">
+  <div class="panel-header">LOAD LEVEL</div>
+  <div id="custom-levels-list" class="levels-list"></div>
+  <div style="display:flex; gap:8px; margin-top:12px;">
+    <button id="btn-library-upload" class="editor-btn success" style="flex-grow:1;">Load File</button>
+    <button id="btn-close-library" class="editor-btn" style="flex-grow:1;">Close</button>
+  </div>
+</div>
+
+<!-- Export/Import Modal (Shared) -->
+<div id="export-import-modal" class="modal-overlay" style="display:none; z-index: 260;">
+  <div class="modal-content">
+    <div class="modal-header" id="modal-title">EXPORT LEVEL</div>
+    <textarea id="modal-textarea" class="editor-textarea"></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+      <button id="btn-modal-copy" class="editor-btn success">Copy</button>
+      <button id="btn-modal-download" class="editor-btn success" style="display:none;">Save File</button>
+      <button id="btn-modal-upload" class="editor-btn success" style="display:none;">Load File</button>
+      <button id="btn-modal-load" class="editor-btn success" style="display:none;">Load</button>
+      <button id="btn-modal-close" class="editor-btn">Close</button>
+    </div>
+    <input type="file" id="import-file-input" accept=".json" style="display:none;">
+  </div>
+</div>
+
+<!-- AI Pro2 — dynamic level-design criteria -->
+<div id="ai-pro2-modal" class="modal-overlay" style="display:none; z-index: 260;">
+  <div class="modal-content">
+    <div class="modal-header">AI PRO2 — DYNAMIC LEVEL DESIGN</div>
+    <p class="ai2-intro">Wähle die Kriterien, die das Leveldesign bestimmen. Der Größenregler skaliert die Menge der aktivierten Elemente. Das Ergebnis ist immer lösbar.</p>
+    <div class="ai2-grid">
+      <label class="ai2-option"><input type="checkbox" id="ai2-verticality" checked><span><b>Mehrstöckig</b><small>Höhen, Treppen, tiefe Stürze</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-branching" checked><span><b>Verzweigtes Layout</b><small>Nebenwege & Räume</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-teleporters" checked><span><b>Teleporter-Shortcuts</b><small>Portale & Schleifen</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-switchGates" checked><span><b>Schalter-Tore</b><small>Brücken per Schalter</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-movers" checked><span><b>Bewegliche Plattformen</b><small>Timing-Überfahrten</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-crates"><span><b>Kisten-Schieberätsel</b><small>Kiste auf Druckplatte</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-collapse" checked><span><b>Einsturz-Pfade</b><small>Fragil & Shaker</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-ice" checked><span><b>Eis-Rutschen</b><small>Schlitterflächen</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-danger" checked><span><b>Tödliche Hazards</b><small>Spikes auf Nebenwegen</small></span></label>
+      <label class="ai2-option"><input type="checkbox" id="ai2-enemies"><span><b>Verfolger-Gegner</b><small>Jagende Regenbogen-Gegner</small></span></label>
+    </div>
+    <div class="ai2-size-row">
+      <label for="ai2-size">Größe / Dichte</label>
+      <input type="range" id="ai2-size" min="1" max="10" value="5">
+      <span id="ai2-size-val">5</span>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+      <button id="btn-ai-pro2-generate" class="editor-btn success">Generate</button>
+      <button id="btn-ai-pro2-close" class="editor-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Pro3 — dynamic criteria with per-criterion quantities -->
+<div id="ai-pro3-modal" class="modal-overlay" style="display:none; z-index: 260;">
+  <div class="modal-content ai3-modal">
+    <div class="modal-header">AI PRO3 — QUANTIFIZIERTES LEVELDESIGN</div>
+    <p class="ai2-intro">Hake die Kriterien an und lege je Kriterium die <b>Menge</b> fest (Zahlfeld). Bei den Abstimmungs-Reglern bedeutet „aus“ = automatisch aus der Größe. Das Ergebnis ist immer lösbar.</p>
+
+    <div class="ai3-scroll">
+      <div class="ai3-subtitle">Bausteine &amp; Mengen</div>
+      <div class="ai3-grid">
+        <label class="ai3-option"><input type="checkbox" id="ai3-verticality" checked><span class="ai3-text"><b>Mehrstöckig</b><small>Anzahl Etagen</small></span><input type="number" class="ai3-qty" id="ai3-verticality-n" min="1" max="8" value="3"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-branching" checked><span class="ai3-text"><b>Verzweigtes Layout</b><small>Anzahl Nebenwege</small></span><input type="number" class="ai3-qty" id="ai3-branching-n" min="1" max="30" value="8"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-teleporters" checked><span class="ai3-text"><b>Teleporter</b><small>Anzahl Portal-Paare</small></span><input type="number" class="ai3-qty" id="ai3-teleporters-n" min="1" max="10" value="2"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-switchGates" checked><span class="ai3-text"><b>Schalter-Tore</b><small>Anzahl Schalter-Brücken</small></span><input type="number" class="ai3-qty" id="ai3-switchGates-n" min="1" max="10" value="2"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-movers" checked><span class="ai3-text"><b>Bewegliche Plattformen</b><small>Anzahl Plattformen</small></span><input type="number" class="ai3-qty" id="ai3-movers-n" min="1" max="12" value="3"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-crates"><span class="ai3-text"><b>Kisten-Schieberätsel</b><small>Anzahl Rätsel</small></span><input type="number" class="ai3-qty" id="ai3-crates-n" min="1" max="12" value="2"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-collapse" checked><span class="ai3-text"><b>Einsturz-Pfade</b><small>Anzahl fragiler Felder</small></span><input type="number" class="ai3-qty" id="ai3-collapse-n" min="1" max="30" value="6"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-ice" checked><span class="ai3-text"><b>Eis-Flächen</b><small>Anzahl Eis-Felder</small></span><input type="number" class="ai3-qty" id="ai3-ice-n" min="1" max="30" value="6"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-danger" checked><span class="ai3-text"><b>Tödliche Hazards</b><small>Anzahl Spike-Felder</small></span><input type="number" class="ai3-qty" id="ai3-danger-n" min="1" max="30" value="5"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-enemies"><span class="ai3-text"><b>Verfolger-Gegner</b><small>Anzahl Gegner</small></span><input type="number" class="ai3-qty" id="ai3-enemies-n" min="1" max="15" value="3"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-boosters" checked><span class="ai3-text"><b>Tempo-Booster</b><small>Anzahl Speed-Pads</small></span><input type="number" class="ai3-qty" id="ai3-boosters-n" min="1" max="15" value="3"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-prisms" checked><span class="ai3-text"><b>Pflicht-Prismen</b><small>Anzahl Sammelziele</small></span><input type="number" class="ai3-qty" id="ai3-prisms-n" min="1" max="30" value="8"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-miniprisms" checked><span class="ai3-text"><b>Bonus-Mini-Prismen</b><small>Anzahl Belohnungen</small></span><input type="number" class="ai3-qty" id="ai3-miniprisms-n" min="1" max="20" value="5"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-secretRooms"><span class="ai3-text"><b>Geheim-Kammern</b><small>Anzahl Bonus-Räume</small></span><input type="number" class="ai3-qty" id="ai3-secretRooms-n" min="1" max="8" value="2"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-iceCorridors"><span class="ai3-text"><b>Eis-Korridore</b><small>Anzahl Rutsch-Strecken</small></span><input type="number" class="ai3-qty" id="ai3-iceCorridors-n" min="1" max="8" value="2"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-plutonium"><span class="ai3-text"><b>Plutonium &amp; Container</b><small>Anzahl Elemente</small></span><input type="number" class="ai3-qty" id="ai3-plutonium-n" min="1" max="10" value="2"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-buildLimit" checked><span class="ai3-text"><b>Block-Limit</b><small>Menge Platzierbare Blöcke</small></span><input type="number" class="ai3-qty" id="ai3-buildLimit-n" min="0" max="99" value="10"></label>
+      </div>
+
+      <div class="ai3-subtitle">Level-Abstimmung <small>(aus = automatisch)</small></div>
+      <div class="ai3-grid">
+        <label class="ai3-option"><input type="checkbox" id="ai3-pathLength"><span class="ai3-text"><b>Weglänge</b><small>Hauptpfad in Feldern</small></span><input type="number" class="ai3-qty" id="ai3-pathLength-n" min="20" max="250" value="80"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-arenaSize"><span class="ai3-text"><b>Arena-Größe</b><small>Spielfeld-Radius</small></span><input type="number" class="ai3-qty" id="ai3-arenaSize-n" min="5" max="20" value="10"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-parTightness"><span class="ai3-text"><b>Par-Strenge</b><small>1 = locker, 10 = knapp</small></span><input type="number" class="ai3-qty" id="ai3-parTightness-n" min="1" max="10" value="5"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-branchLen"><span class="ai3-text"><b>Nebenweg-Länge</b><small>Felder je Nebenweg</small></span><input type="number" class="ai3-qty" id="ai3-branchLen-n" min="2" max="10" value="4"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-moverSpeed"><span class="ai3-text"><b>Plattform-Tempo</b><small>1 = langsam, 10 = schnell</small></span><input type="number" class="ai3-qty" id="ai3-moverSpeed-n" min="1" max="10" value="5"></label>
+        <label class="ai3-option"><input type="checkbox" id="ai3-plutoniumTime"><span class="ai3-text"><b>Plutonium-Timer</b><small>Countdown in Sekunden</small></span><input type="number" class="ai3-qty" id="ai3-plutoniumTime-n" min="5" max="180" value="30"></label>
+      </div>
+    </div>
+
+    <div class="ai2-size-row">
+      <label for="ai3-size">Basis-Größe / Dichte</label>
+      <input type="range" id="ai3-size" min="1" max="10" value="5">
+      <span id="ai3-size-val">5</span>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+      <button id="btn-ai-pro3-generate" class="editor-btn success">Generate</button>
+      <button id="btn-ai-pro3-close" class="editor-btn">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="controls-hint">
+  <div class="key">←</div><div class="key">↑</div><div class="key">↓</div><div class="key">→</div>
+  <div class="key space">WASD</div>
+  <div class="key space">R</div>
+</div>
+
+<div id="mobile-controls">
+  <button class="ctrl-btn up" data-dir="up">▲</button>
+  <button class="ctrl-btn left" data-dir="left">◀</button>
+  <button class="ctrl-btn right" data-dir="right">▶</button>
+  <button class="ctrl-btn down" data-dir="down">▼</button>
+</div>
+
+<div id="fall-flash"></div>
+
+<div id="complete-overlay">
+  <div id="complete-text"></div>
+  <div id="stars-display">
+    <span class="star" id="star1">★</span>
+    <span class="star" id="star2">★</span>
+    <span class="star" id="star3">★</span>
+  </div>
+</div>
+
+<div id="world-overlay">
+  <div>
+    <div id="world-text"></div>
+    <div id="world-subtitle"></div>
+  </div>
+</div>
+
+<!-- Pause + free-orbit overlay (toggle with P) -->
+<div id="pause-overlay">
+  <div class="pause-title">⏸ PAUSED</div>
+  <div class="pause-hint">drag to orbit 360° · wheel / pinch to zoom · <span class="kbd">P</span> to resume</div>
+</div>
+
+<!-- Title card shown for ~2s at startup -->
+<div id="title-splash"><img src="gfx/title.jpg" alt="GOOSE"></div>
+
+<!-- Startup credits splash (fades in/out briefly) -->
+<div id="intro-splash">
+  <div class="intro-title">GOOSE</div>
+  <div class="intro-line">coding by <b>Felix Schmidt</b></div>
+  <div class="intro-line">soundtrack <a href="https://audiomack.com/enzocage/album/carbon" target="_blank" rel="noopener" class="intro-link">Carbon</a> by <b>Enzo Cage</b></div>
+  <div class="intro-hint">press <span class="kbd">H</span> for help</div>
+</div>
+
+<!-- Fullscreen toggle (bottom-left) -->
+<button id="fullscreen-btn" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+  <svg class="fs-enter" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"></path><path d="M21 8V5a2 2 0 0 0-2-2h-3"></path><path d="M3 16v3a2 2 0 0 0 2 2h3"></path><path d="M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+  <svg class="fs-exit" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"></path><path d="M21 8h-3a2 2 0 0 1-2-2V3"></path><path d="M3 16h3a2 2 0 0 1 2 2v3"></path><path d="M16 21v-3a2 2 0 0 1 2-2h3"></path></svg>
+</button>
+
+<!-- Persistent help hint -->
+<button id="help-hint">press <span class="kbd">H</span> for help</button>
+
+<!-- Help overlay (toggle with H) -->
+<div id="help-overlay">
+  <div id="help-card">
+    <div id="help-head">
+      <div class="help-title">GOOSE — Help</div>
+      <button id="help-close" title="Close (H / Esc)">✕</button>
+    </div>
+    <div id="help-body">
+      <section class="help-sec">
+        <h3>How to play</h3>
+        <p>Roll your cube across the world to reach the glowing green <b>Exit</b>. Collect every <b>Prism</b> along the way. Don't roll into hazards or off the edge into the void — press <span class="kbd">R</span> to restart anytime.</p>
+      </section>
+
+      <section class="help-sec">
+        <h3>Controls</h3>
+        <div class="help-keys">
+          <div><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / <span class="kbd">←</span><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">→</span> — roll (hold to repeat every 300&nbsp;ms)</div>
+          <div><span class="kbd">E</span> — place block in front at standing height (costs 1 block limit)</div>
+          <div><span class="kbd">Q</span> — place block in front 1 level higher (act as a stair/step)</div>
+          <div><span class="kbd">R</span> — restart level</div>
+          <div><span class="kbd">Middle Click</span> — x-ray view: makes blocks see-through so you can reveal the whole 3D structure hidden behind walls</div>
+          <div><span class="kbd">P</span> — pause &amp; free-orbit camera: drag to rotate 360° around your cube (always centred), wheel or pinch to zoom — works with mouse &amp; touch</div>
+          <div><span class="kbd">H</span> — toggle this help</div>
+          <div>♪ icon (bottom-left) — background music player</div>
+          <div><b>Load Level</b> / <b>Editor</b> (top) — pick a level or build your own</div>
+        </div>
+      </section>
+
+      <section class="help-sec">
+        <h3>Level editor</h3>
+        <p>Click <b>Editor</b> (top bar) to build your own level. Pick a block or item from the left <b>Toolbox</b>, then place it on the grid. Set the spawn (<b>Start</b>) and goal (<b>Exit</b>), and use <b>Playtest</b> to try your level — <b>Exit</b> returns to the editor.</p>
+        <div class="help-keys">
+          <div><span class="kbd">Left&nbsp;Click</span> — place / paint the selected tool · drag to paint a row</div>
+          <div>Hold <span class="kbd">V</span> + <span class="kbd">Drag Left&nbsp;Click</span> — draw a rectangular plane (width &amp; length) of blocks; release V or mouse to commit</div>
+          <div><span class="kbd">Right&nbsp;Click</span> — erase (tap) · <b>Right&nbsp;Drag</b> — orbit the camera</div>
+          <div><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / <span class="kbd">Q</span><span class="kbd">E</span> — pan &amp; rotate the editor camera · wheel — zoom</div>
+          <div><span class="kbd">R</span> / <span class="kbd">F</span> — raise / lower the editing height · <b>Shift</b>+wheel or the right-side ruler also change height</div>
+          <div><span class="kbd">1</span>…<span class="kbd">9</span><span class="kbd">0</span> — quick-pick tools · <span class="kbd">X</span> — eraser · <span class="kbd">L</span> — linker</div>
+          <div><span class="kbd">Linker</span> — connect a switch/plate ➜ its bridge/platform, or pair two teleporters (source then target, <span class="kbd">Esc</span> to cancel)</div>
+          <div>Hold <span class="kbd">O</span> — group every block you place into one compound object (moves together); release to finish</div>
+          <div><span class="kbd">U</span> or <span class="kbd">Ctrl</span>+<span class="kbd">Z</span> — undo (up to 250 steps) · <b>Slice</b> — hide blocks above the current height for easier editing</div>
+        </div>
+      </section>
+
+      <section class="help-sec">
+        <h3>AI level generators</h3>
+        <p>In the editor, pick a generator from the dropdown and press <b>Generate</b>. Every AI Pro level is guaranteed solvable.</p>
+        <div class="help-keys">
+          <div><b>AI&nbsp;Gen · Labyrinth</b> — a quick randomised 3D maze.</div>
+          <div><b>AI&nbsp;Pro · Difficulty</b> — a guaranteed-solvable level scaled to a difficulty from 1 (very easy) to 10 (extreme), using all element types.</div>
+          <div><b>AI&nbsp;Pro2 · Criteria</b> — tick the design criteria you want (verticality, teleporters, crates, hazards, enemies …); a size slider scales the amount.</div>
+          <div><b>AI&nbsp;Pro3 · Quantified</b> — like Pro2, but set the <b>exact quantity</b> for each of 20 criteria, plus tuning knobs (path length, arena size, par strictness, platform speed …).</div>
+        </div>
+      </section>
+
+      <section class="help-sec">
+        <h3>Save, load &amp; share levels</h3>
+        <p>Name your level and pick a <b>Theme</b> in the top bar, then:</p>
+        <div class="help-keys">
+          <div><b>Save</b> — store the level in your browser (localStorage) under its name.</div>
+          <div><b>Load</b> — open the library panel and pick any saved level (scroll the list); the built-in <b>Demo</b> showcases every element.</div>
+          <div><b>Export</b> — view the level as JSON to copy, or <b>Save File</b> to download a <span class="kbd">.json</span>.</div>
+          <div><b>Import</b> — paste level JSON or <b>Load File</b> to open a downloaded <span class="kbd">.json</span>.</div>
+          <div>The campaign levels load from <span class="kbd">level/1.json</span>, <span class="kbd">2.json</span>, … — finish one to roll into the next.</div>
+        </div>
+      </section>
+
+      <section class="help-sec">
+        <h3>Gameplay elements</h3>
+        <div id="help-elements"></div>
+      </section>
+
+      <section class="help-sec help-credits">
+        <h3>Credits</h3>
+        <p>Coding &amp; game design by <b>Felix Schmidt</b>.</p>
+        <p>Soundtrack: <a href="https://audiomack.com/enzocage/album/carbon" target="_blank" rel="noopener" class="intro-link">Carbon</a> by <b>Enzo Cage</b> — listen on Audiomack.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Subtle background music player (hidden behind a toggle icon) -->
+<div id="music-ui">
+  <div id="music-panel">
+    <div id="music-header">
+      <span id="music-title-label">♪ MUSIC · ENZO CAGE</span>
+      <span id="music-status">Ready</span>
+    </div>
+    <div id="music-list"></div>
+    <div id="music-progress"><div id="music-progress-fill"></div>
+      <input type="range" id="music-seek" value="0" min="0" max="100">
+    </div>
+    <div id="music-controls">
+      <button id="music-prev" title="Previous"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg></button>
+      <button id="music-play" title="Play / Pause">
+        <svg id="music-icon-play" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+        <svg id="music-icon-pause" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+      </button>
+      <button id="music-next" title="Next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg></button>
+      <span id="music-time">00:00 / 00:00</span>
+      <input type="range" id="music-vol" min="0" max="1" step="0.05" value="0.45" title="Volume">
+    </div>
+  </div>
+  <button id="music-toggle" title="Music player" aria-label="Toggle music player">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+  </button>
+</div>
+<audio id="music-audio"></audio>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+
+<script src="studio/engine.js"></script>
+<script>
+  if (location.protocol === 'file:') {
+    const game = document.createElement('script');
+    game.src = 'vendor/goose-offline.js';
+    document.body.append(game);
+  } else {
+    import('./js/main.js');
+    import('./js/music-player.js');
+  }
+</script>
+</body>
+</html>
